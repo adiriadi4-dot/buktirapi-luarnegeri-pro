@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BUKTIRAPI — Every Handover, Properly Documented</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- jsPDF & AutoTable CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              900: '#0F172A',
+              800: '#1E293B',
+              700: '#334155',
+            },
+            brand: {
+              blue: '#3B82F6',
+              hover: '#2563EB',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .fade-in { animation: fadeIn 0.25s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <div class="min-h-screen flex">
+    <!-- SIDEBAR DESKTOP -->
+    <aside class="hidden md:flex md:w-64 bg-navy-900 text-slate-100 flex-col fixed inset-y-0 z-30 shadow-xl">
+      <div class="p-6 border-b border-navy-800 flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-blue flex items-center justify-center font-extrabold text-white text-xl shadow-lg shadow-blue-500/30">
+          B
+        </div>
+        <div>
+          <h1 class="font-bold text-lg tracking-wider text-white">BUKTIRAPI</h1>
+          <p class="text-[11px] text-slate-400">Properly Documented</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto" id="desktop-nav">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-brand-blue text-white shadow-lg shadow-blue-600/30">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span>Dashboard</span>
+        </button>
+        <button onclick="switchTab('items')" data-tab="items" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-navy-800 hover:text-white">
+          <i data-lucide="package" class="w-5 h-5"></i>
+          <span>Inventory Management</span>
+        </button>
+        <button onclick="switchTab('handover')" data-tab="handover" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-navy-800 hover:text-white">
+          <i data-lucide="file-signature" class="w-5 h-5"></i>
+          <span>Asset Handover</span>
+        </button>
+        <button onclick="switchTab('returns')" data-tab="returns" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-navy-800 hover:text-white">
+          <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+          <span>Returns</span>
+        </button>
+        <button onclick="switchTab('history')" data-tab="history" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-navy-800 hover:text-white">
+          <i data-lucide="history" class="w-5 h-5"></i>
+          <span>History & PDF</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-navy-800">
+        <div class="bg-navy-800/70 rounded-xl p-3 flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-full bg-brand-blue flex items-center justify-center text-xs font-bold text-white">
+              MR
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-white">Muhammad Riadi</p>
+              <p class="text-[10px] text-emerald-400 font-medium">● Pro License</p>
+            </div>
+          </div>
+          <button onclick="resetDemoData()" title="Reset Data" class="text-slate-400 hover:text-amber-400 p-1">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MOBILE DRAWER -->
+    <div id="mobile-drawer" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden md:hidden">
+      <div class="w-72 bg-navy-900 text-white h-full flex flex-col p-6 shadow-2xl">
+        <div class="flex items-center justify-between mb-8">
+          <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-xl bg-brand-blue flex items-center justify-center font-bold text-white">B</div>
+            <span class="font-bold text-lg">BUKTIRAPI</span>
+          </div>
+          <button onclick="toggleMobileMenu()" class="text-slate-400 hover:text-white">
+            <i data-lucide="x" class="w-6 h-6"></i>
+          </button>
+        </div>
+        <nav class="space-y-2 flex-1">
+          <button onclick="switchTab('dashboard'); toggleMobileMenu();" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-navy-800">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>Dashboard</span>
+          </button>
+          <button onclick="switchTab('items'); toggleMobileMenu();" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-navy-800">
+            <i data-lucide="package" class="w-5 h-5"></i><span>Inventory Management</span>
+          </button>
+          <button onclick="switchTab('handover'); toggleMobileMenu();" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-navy-800">
+            <i data-lucide="file-signature" class="w-5 h-5"></i><span>Asset Handover</span>
+          </button>
+          <button onclick="switchTab('returns'); toggleMobileMenu();" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-navy-800">
+            <i data-lucide="rotate-ccw" class="w-5 h-5"></i><span>Returns</span>
+          </button>
+          <button onclick="switchTab('history'); toggleMobileMenu();" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-navy-800">
+            <i data-lucide="history" class="w-5 h-5"></i><span>History & PDF</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="flex-1 flex flex-col md:pl-64">
+      <!-- TOP HEADER -->
+      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-4">
+          <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+          </button>
+          <h2 id="page-title" class="text-lg font-bold text-slate-900">Dashboard Overview</h2>
+        </div>
+
+        <div class="flex items-center space-x-3">
+          <button onclick="switchTab('handover')" class="bg-brand-blue hover:bg-brand-hover text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm flex items-center space-x-2 transition-all">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>New Handover</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- CONTENT VIEWS -->
+      <main class="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto">
+
+        <!-- 1. VIEW: DASHBOARD -->
+        <section id="view-dashboard" class="view-section space-y-8 fade-in">
+          <div class="bg-gradient-to-r from-navy-900 to-navy-800 rounded-2xl p-6 lg:p-8 text-white shadow-xl relative overflow-hidden">
+            <div class="relative z-10 max-w-2xl">
+              <span class="px-3 py-1 bg-brand-blue/30 border border-blue-400/30 text-blue-300 text-xs font-semibold rounded-full uppercase tracking-wider">
+                Every Handover, Properly Documented
+              </span>
+              <h2 class="text-2xl lg:text-3xl font-bold mt-3">Asset Handover & Inventory Administration</h2>
+              <p class="text-slate-300 text-sm mt-2 leading-relaxed">
+                Type item names manually to instantly save them to inventory and select them easily during future loan transactions.
+              </p>
+            </div>
+          </div>
+
+          <!-- Stats Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-xl bg-blue-500 flex items-center justify-center text-white shadow-md">
+                  <i data-lucide="package" class="w-6 h-6"></i>
+                </div>
+                <span class="text-xs font-semibold px-2.5 py-1 bg-blue-50 text-brand-blue rounded-full">Inventory</span>
+              </div>
+              <p class="text-sm font-medium text-slate-500 mt-4">Total Item Types</p>
+              <h3 id="stat-total-items" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-xl bg-indigo-500 flex items-center justify-center text-white shadow-md">
+                  <i data-lucide="file-text" class="w-6 h-6"></i>
+                </div>
+                <span class="text-xs font-semibold px-2.5 py-1 bg-indigo-50 text-indigo-600 rounded-full">All</span>
+              </div>
+              <p class="text-sm font-medium text-slate-500 mt-4">Total Handovers</p>
+              <h3 id="stat-total-trx" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-xl bg-amber-500 flex items-center justify-center text-white shadow-md">
+                  <i data-lucide="clock" class="w-6 h-6"></i>
+                </div>
+                <span class="text-xs font-semibold px-2.5 py-1 bg-amber-50 text-amber-600 rounded-full">Active</span>
+              </div>
+              <p class="text-sm font-medium text-slate-500 mt-4">Currently On Loan</p>
+              <h3 id="stat-borrowed" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-xl bg-emerald-500 flex items-center justify-center text-white shadow-md">
+                  <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+                <span class="text-xs font-semibold px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-full">Completed</span>
+              </div>
+              <p class="text-sm font-medium text-slate-500 mt-4">Returned Items</p>
+              <h3 id="stat-returned" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+            </div>
+          </div>
+
+          <!-- Recent Transactions -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex items-center justify-between mb-6">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Recent Handover Transactions</h3>
+                <p class="text-xs text-slate-500">Click PDF to open or download the official receipt.</p>
+              </div>
+              <button onclick="switchTab('history')" class="text-xs font-semibold text-brand-blue hover:underline">View All →</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-400 font-medium">
+                    <th class="pb-3 px-3">Ref. Number</th>
+                    <th class="pb-3 px-3">Receiver</th>
+                    <th class="pb-3 px-3">Item</th>
+                    <th class="pb-3 px-3">Handover Time</th>
+                    <th class="pb-3 px-3">Status</th>
+                    <th class="pb-3 px-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-recent-table" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. VIEW: INVENTORY MANAGEMENT -->
+        <section id="view-items" class="view-section hidden space-y-6 fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h3 class="text-lg font-bold text-slate-900 mb-4">Add New Inventory Item</h3>
+            <form id="form-add-item" onsubmit="handleAddItem(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Item Code *</label>
+                <input type="text" id="item-code" required placeholder="Ex: INV-2026-01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-blue focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Item Name *</label>
+                <input type="text" id="item-name" required placeholder="Ex: Canon DSLR Camera" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-blue focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Category *</label>
+                <select id="item-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-blue focus:outline-none">
+                  <option value="Electronics & IT">Electronics & IT</option>
+                  <option value="Office Equipment">Office Equipment</option>
+                  <option value="Multimedia & Cameras">Multimedia & Cameras</option>
+                  <option value="Operational Vehicles">Operational Vehicles</option>
+                  <option value="Others">Others</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Stock Quantity *</label>
+                <input type="number" id="item-qty" required min="1" value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-blue focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Condition *</label>
+                <select id="item-condition" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-blue focus:outline-none">
+                  <option value="Good">Good</option>
+                  <option value="Minor Damage">Minor Damage</option>
+                  <option value="Needs Maintenance">Needs Maintenance</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Notes / Location</label>
+                <input type="text" id="item-notes" placeholder="Main Store / Cabinet A" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-blue focus:outline-none">
+              </div>
+              <div class="md:col-span-3 flex justify-end">
+                <button type="submit" class="bg-brand-blue hover:bg-brand-hover text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-all">
+                  + Save to Inventory
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h3 class="text-lg font-bold text-slate-900 mb-4">Inventory Master List</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-400 font-medium">
+                    <th class="pb-3 px-3">Code</th>
+                    <th class="pb-3 px-3">Item Name</th>
+                    <th class="pb-3 px-3">Category</th>
+                    <th class="pb-3 px-3">Stock</th>
+                    <th class="pb-3 px-3">Condition</th>
+                    <th class="pb-3 px-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="items-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. VIEW: ASSET HANDOVER FORM -->
+        <section id="view-handover" class="view-section hidden fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 lg:p-8 max-w-4xl mx-auto">
+            <div class="border-b border-slate-200 pb-4 mb-6 flex items-center justify-between">
+              <div>
+                <h3 class="text-xl font-bold text-slate-900">Asset Handover Receipt Form</h3>
+                <p class="text-xs text-slate-500 mt-1">Select from master inventory or type item name & code manually below (auto-saves to inventory).</p>
+              </div>
+              <span id="auto-trx-badge" class="px-3 py-1 bg-blue-50 text-brand-blue font-mono text-xs font-bold rounded-lg border border-blue-200">
+                TRX-AUTO
+              </span>
+            </div>
+
+            <form id="form-handover" onsubmit="handleCreateHandover(event)" class="space-y-6">
+              <!-- Organization & Purpose -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Organization / Company Name *</label>
+                  <input type="text" id="ho-org" required value="Global Corp Asset Management" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Purpose of Loan / Usage *</label>
+                  <input type="text" id="ho-purpose" required placeholder="Lab Research / Project Meeting / Event" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                </div>
+              </div>
+
+              <!-- Handover & Return Schedule -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-blue-50/50 p-4 rounded-xl border border-blue-100">
+                <div>
+                  <label class="block text-xs font-semibold text-brand-blue mb-1">Handover Date & Time (Start) *</label>
+                  <div class="flex gap-2">
+                    <input type="date" id="ho-date" required class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                    <input type="time" id="ho-time-in" required class="w-32 px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-brand-blue mb-1">Expected Return Date & Time *</label>
+                  <div class="flex gap-2">
+                    <input type="date" id="ho-return-date" required class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                    <input type="time" id="ho-time-out" required class="w-32 px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sender & Receiver Parties -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-3">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-brand-blue">First Party (Handing Over)</h4>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+                    <input type="text" id="ho-sender-name" required value="Alexander Wright" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Title / ID *</label>
+                    <input type="text" id="ho-sender-role" required value="Asset Administrator" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                  </div>
+                </div>
+
+                <div class="space-y-3">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-600">Second Party (Receiver)</h4>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Receiver's Full Name *</label>
+                    <input type="text" id="ho-receiver-name" required placeholder="Borrower / Receiver Name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ID / Department / Phone *</label>
+                    <input type="text" id="ho-receiver-id" required placeholder="Employee ID / Phone Number" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Item Details (Select or Manual Type & Auto-Save) -->
+              <div class="border-t border-slate-200 pt-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Item Details (Select or Type Manual)</h4>
+                  <span class="text-[11px] text-brand-blue font-medium">💡 Typing manual will instantly register it to inventory</span>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Select from Inventory</label>
+                    <select id="ho-item-select" onchange="onSelectItemDropdown(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                      <option value="">-- Or Type Manually on Right --</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Item Code * (Editable)</label>
+                    <input type="text" id="ho-item-code" required placeholder="Ex: INV-001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-amber-50/40 focus:bg-white">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Item Name * (Editable)</label>
+                    <input type="text" id="ho-item-name" required placeholder="Ex: Wireless Mic / Laptop" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-amber-50/40 focus:bg-white">
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Quantity *</label>
+                    <input type="number" id="ho-qty" required min="1" value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Condition Upon Handover *</label>
+                    <select id="ho-condition" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                      <option value="Good & Complete">Good & Complete</option>
+                      <option value="Good (No Box)">Good (No Box)</option>
+                      <option value="Normal Wear & Tear">Normal Wear & Tear</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Upload Documentation Photo -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Item Condition Photo (Camera / Gallery)</label>
+                  <input type="file" id="ho-photo" accept="image/*" capture="environment" onchange="previewHandoverPhoto(event)" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-brand-blue hover:file:bg-blue-100">
+                  <img id="ho-photo-preview" class="hidden mt-3 h-36 rounded-xl object-cover border border-slate-200 shadow-sm" />
+                </div>
+              </div>
+
+              <!-- Digital Signatures Canvas -->
+              <div class="border-t border-slate-200 pt-5">
+                <div class="flex items-center justify-between mb-3">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Digital Approval Signatures</h4>
+                  <span class="text-[11px] text-slate-400">Sign using your finger or mouse</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <div class="flex justify-between items-center mb-1">
+                      <label class="text-xs font-semibold text-slate-600">First Party Signature (Handing Over)</label>
+                      <button type="button" onclick="clearCanvas('sig-sender')" class="text-xs text-red-500 hover:underline">Clear / Reset</button>
+                    </div>
+                    <canvas id="sig-sender" width="360" height="150" class="w-full h-36 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl cursor-crosshair"></canvas>
+                  </div>
+
+                  <div>
+                    <div class="flex justify-between items-center mb-1">
+                      <label class="text-xs font-semibold text-slate-600">Second Party Signature (Receiver)</label>
+                      <button type="button" onclick="clearCanvas('sig-receiver')" class="text-xs text-red-500 hover:underline">Clear / Reset</button>
+                    </div>
+                    <canvas id="sig-receiver" width="360" height="150" class="w-full h-36 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl cursor-crosshair"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-4 flex justify-end space-x-3">
+                <button type="submit" class="w-full md:w-auto bg-brand-blue hover:bg-brand-hover text-white font-semibold text-sm px-8 py-3.5 rounded-xl shadow-lg shadow-blue-500/25 transition-all">
+                  Save & Issue Handover Receipt
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- 4. VIEW: RETURNS -->
+        <section id="view-returns" class="view-section hidden space-y-6 fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h3 class="text-lg font-bold text-slate-900 mb-1">Active Loans (Awaiting Return)</h3>
+            <p class="text-xs text-slate-500 mb-6">Click the return process button once the item has been handed back.</p>
+            <div id="active-loans-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </section>
+
+        <!-- 5. VIEW: HISTORY & PDF -->
+        <section id="view-history" class="view-section hidden space-y-6 fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Handover Receipt Archive</h3>
+                <p class="text-xs text-slate-500">All transaction records are securely stored and exportable to A4 PDF anytime.</p>
+              </div>
+              <input type="text" id="search-history" onkeyup="renderAll()" placeholder="Search ref. number / name..." class="px-4 py-2 rounded-xl border border-slate-200 text-sm w-full sm:w-64 focus:border-brand-blue focus:outline-none">
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-400 font-medium">
+                    <th class="pb-3 px-3">Ref. Number</th>
+                    <th class="pb-3 px-3">Receiver</th>
+                    <th class="pb-3 px-3">Item</th>
+                    <th class="pb-3 px-3">Handover Time</th>
+                    <th class="pb-3 px-3">Status</th>
+                    <th class="pb-3 px-3 text-right">Document</th>
+                  </tr>
+                </thead>
+                <tbody id="history-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- PDF PREVIEW MODAL -->
+  <div id="pdf-modal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden my-8">
+      <div class="bg-navy-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <i data-lucide="file-check" class="w-5 h-5 text-brand-blue"></i>
+          <span class="font-bold text-sm">Asset Handover Receipt Preview (A4)</span>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button onclick="downloadPDF()" class="bg-brand-blue hover:bg-brand-hover text-white text-xs font-semibold px-4 py-2 rounded-lg flex items-center space-x-1.5 shadow-sm">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Download A4 PDF</span>
+          </button>
+          <button onclick="closePdfModal()" class="text-slate-400 hover:text-white p-1.5">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- A4 DOCUMENT PREVIEW AREA -->
+      <div class="p-6 bg-slate-100 max-h-[80vh] overflow-y-auto">
+        <div id="print-area" class="bg-white p-8 mx-auto shadow-sm border border-slate-200 text-slate-900" style="width: 100%; max-width: 720px;">
+          <!-- Letterhead -->
+          <div class="border-b-2 border-navy-900 pb-4 mb-6 flex justify-between items-center">
+            <div>
+              <h1 id="doc-org-name" class="text-lg font-extrabold uppercase tracking-wide text-navy-900">GLOBAL CORP ASSET MANAGEMENT</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Official Asset & Inventory Handover Record</p>
+            </div>
+            <div class="text-right">
+              <span class="px-2.5 py-1 bg-navy-900 text-white text-[10px] font-bold rounded">BUKTIRAPI</span>
+              <p id="doc-trx-num" class="text-xs font-mono font-bold text-slate-700 mt-1">TRX-0000</p>
+            </div>
+          </div>
+
+          <div class="text-center mb-6">
+            <h2 class="text-sm font-bold uppercase underline tracking-wider">CERTIFICATE OF ASSET HANDOVER</h2>
+            <p id="doc-date-text" class="text-xs text-slate-600 mt-1">Handover Time: -</p>
+          </div>
+
+          <p class="text-xs leading-relaxed mb-4">
+            This document certifies that the following asset(s) have been officially transferred between the undersigned parties:
+          </p>
+
+          <!-- Parties Identification -->
+          <div class="grid grid-cols-2 gap-4 mb-5 text-xs bg-slate-50 p-4 rounded-lg border border-slate-200">
+            <div>
+              <p class="font-bold text-navy-900 mb-1">FIRST PARTY (HANDING OVER)</p>
+              <p>Name: <strong id="doc-sender-name">-</strong></p>
+              <p>Title: <span id="doc-sender-role">-</span></p>
+            </div>
+            <div>
+              <p class="font-bold text-navy-900 mb-1">SECOND PARTY (RECEIVER)</p>
+              <p>Name: <strong id="doc-receiver-name">-</strong></p>
+              <p>ID / Dept: <span id="doc-receiver-id">-</span></p>
+            </div>
+          </div>
+
+          <!-- Item Table -->
+          <table class="w-full text-xs border-collapse border border-slate-300 mb-5">
+            <thead>
+              <tr class="bg-navy-900 text-white">
+                <th class="border border-slate-300 p-2 text-left">Item Code</th>
+                <th class="border border-slate-300 p-2 text-left">Item Name</th>
+                <th class="border border-slate-300 p-2 text-center">Quantity</th>
+                <th class="border border-slate-300 p-2 text-left">Condition</th>
+                <th class="border border-slate-300 p-2 text-left">Expected Return</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td id="doc-item-code" class="border border-slate-300 p-2 font-mono">-</td>
+                <td id="doc-item-name" class="border border-slate-300 p-2 font-semibold">-</td>
+                <td id="doc-item-qty" class="border border-slate-300 p-2 text-center">-</td>
+                <td id="doc-item-cond" class="border border-slate-300 p-2">-</td>
+                <td id="doc-return-date" class="border border-slate-300 p-2">-</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="text-xs mb-5 space-y-1">
+            <p><strong>Purpose of Loan:</strong> <span id="doc-purpose">-</span></p>
+            <p><strong>Transaction Status:</strong> <span id="doc-status" class="font-bold uppercase">-</span></p>
+          </div>
+
+          <!-- Physical Photo Documentation -->
+          <div id="doc-photo-container" class="hidden mb-6">
+            <p class="text-xs font-bold mb-1">Item Physical Condition Documentation:</p>
+            <img id="doc-photo-img" class="h-32 rounded border border-slate-300 object-cover" />
+          </div>
+
+          <!-- Signatures & QR Code -->
+          <div class="grid grid-cols-3 gap-4 items-end pt-4 border-t border-slate-200 text-center text-xs">
+            <div>
+              <p class="font-semibold mb-2">First Party (Sender)</p>
+              <img id="doc-sig-sender" class="h-16 mx-auto object-contain" />
+              <p id="doc-sign-sender-label" class="font-bold border-t border-slate-400 pt-1 mt-1">-</p>
+            </div>
+
+            <div class="flex flex-col items-center justify-center">
+              <div id="doc-qrcode" class="p-1.5 bg-white border border-slate-200 rounded"></div>
+              <span class="text-[9px] text-slate-400 mt-1">Scan to Verify</span>
+            </div>
+
+            <div>
+              <p class="font-semibold mb-2">Second Party (Receiver)</p>
+              <img id="doc-sig-receiver" class="h-16 mx-auto object-contain" />
+              <p id="doc-sign-receiver-label" class="font-bold border-t border-slate-400 pt-1 mt-1">-</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    const defaultItems = [
+      { id: '1', code: 'INV-AST-01', name: 'Canon EOS 80D DSLR Camera', category: 'Multimedia & Cameras', qty: 2, condition: 'Good', notes: 'Media Studio' },
+      { id: '2', code: 'INV-AST-02', name: 'InFocus IN114x Projector', category: 'Electronics & IT', qty: 4, condition: 'Good', notes: 'Main Conference Room' },
+      { id: '3', code: 'INV-AST-03', name: 'ASUS Zenbook Pro Laptop', category: 'Electronics & IT', qty: 3, condition: 'Good', notes: 'Staff Room' }
+    ];
+
+    let items = JSON.parse(localStorage.getItem('buktirapi_items_en')) || defaultItems;
+    let transactions = JSON.parse(localStorage.getItem('buktirapi_trx_en')) || [];
+    let currentPhotoBase64 = '';
+    let activePdfTrx = null;
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById('view-' + tabName).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('bg-brand-blue', 'text-white', 'shadow-lg', 'shadow-blue-600/30');
+          btn.classList.remove('text-slate-300', 'hover:bg-navy-800');
+        } else {
+          btn.classList.remove('bg-brand-blue', 'text-white', 'shadow-lg', 'shadow-blue-600/30');
+          btn.classList.add('text-slate-300', 'hover:bg-navy-800');
+        }
+      });
+
+      const titles = {
+        dashboard: 'Dashboard Overview',
+        items: 'Inventory Management',
+        handover: 'Asset Handover Form',
+        returns: 'Asset Returns',
+        history: 'History & PDF Receipts'
+      };
+      document.getElementById('page-title').innerText = titles[tabName] || 'BUKTIRAPI';
+
+      if (tabName === 'handover') {
+        prepareHandoverForm();
+      }
+      renderAll();
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobile-drawer').classList.toggle('hidden');
+    }
+
+    function saveData() {
+      localStorage.setItem('buktirapi_items_en', JSON.stringify(items));
+      localStorage.setItem('buktirapi_trx_en', JSON.stringify(transactions));
+    }
+
+    function handleAddItem(e) {
+      e.preventDefault();
+      const newItem = {
+        id: Date.now().toString(),
+        code: document.getElementById('item-code').value.trim(),
+        name: document.getElementById('item-name').value.trim(),
+        category: document.getElementById('item-category').value,
+        qty: parseInt(document.getElementById('item-qty').value),
+        condition: document.getElementById('item-condition').value,
+        notes: document.getElementById('item-notes').value.trim()
+      };
+      items.unshift(newItem);
+      saveData();
+      e.target.reset();
+      renderAll();
+      alert('Item successfully added to inventory!');
+    }
+
+    function deleteItem(id) {
+      if (confirm('Delete this item from inventory?')) {
+        items = items.filter(i => i.id !== id);
+        saveData();
+        renderAll();
+      }
+    }
+
+    function prepareHandoverForm() {
+      const today = new Date().toISOString().split('T')[0];
+      const nowTime = new Date().toTimeString().slice(0, 5);
+      
+      document.getElementById('ho-date').value = today;
+      document.getElementById('ho-time-in').value = nowTime;
+      document.getElementById('ho-return-date').value = today;
+      document.getElementById('ho-time-out').value = '17:00';
+
+      const trxCode = 'TRX-' + new Date().getFullYear() + '-' + String(transactions.length + 1).padStart(4, '0');
+      document.getElementById('auto-trx-badge').innerText = trxCode;
+
+      const select = document.getElementById('ho-item-select');
+      select.innerHTML = '<option value="">-- Or Select from Inventory --</option>' + 
+        items.map(item => `<option value="${item.id}">${item.code} — ${item.name} (Stock: ${item.qty})</option>`).join('');
+    }
+
+    function onSelectItemDropdown(itemId) {
+      if (!itemId) {
+        document.getElementById('ho-item-code').value = '';
+        document.getElementById('ho-item-name').value = '';
+        return;
+      }
+      const selected = items.find(i => i.id === itemId);
+      if (selected) {
+        document.getElementById('ho-item-code').value = selected.code;
+        document.getElementById('ho-item-name').value = selected.name;
+      }
+    }
+
+    function previewHandoverPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const imgTemp = new Image();
+        imgTemp.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 600;
+          const scale = maxW / imgTemp.width;
+          canvas.width = maxW;
+          canvas.height = imgTemp.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(imgTemp, 0, 0, canvas.width, canvas.height);
+          currentPhotoBase64 = canvas.toDataURL('image/jpeg', 0.8);
+          const preview = document.getElementById('ho-photo-preview');
+          preview.src = currentPhotoBase64;
+          preview.classList.remove('hidden');
+        };
+        imgTemp.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setupSignatureCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#0F172A';
+
+      let drawing = false;
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      const start = (e) => { drawing = true; const pos = getPos(e); ctx.beginPath(); ctx.moveTo(pos.x, pos.y); };
+      const move = (e) => { if (!drawing) return; e.preventDefault(); const pos = getPos(e); ctx.lineTo(pos.x, pos.y); ctx.stroke(); };
+      const end = () => { drawing = false; };
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      canvas.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      canvas.addEventListener('touchend', end);
+    }
+
+    function clearCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function handleCreateHandover(e) {
+      e.preventDefault();
+      const trxNumber = document.getElementById('auto-trx-badge').innerText;
+      const sigSender = document.getElementById('sig-sender').toDataURL('image/png');
+      const sigReceiver = document.getElementById('sig-receiver').toDataURL('image/png');
+
+      const codeVal = document.getElementById('ho-item-code').value.trim();
+      const nameVal = document.getElementById('ho-item-name').value.trim();
+      const qtyVal = parseInt(document.getElementById('ho-qty').value);
+      const condVal = document.getElementById('ho-condition').value;
+
+      // Auto-save manual item to master inventory if not exists
+      const existing = items.find(i => i.code.toLowerCase() === codeVal.toLowerCase());
+      if (!existing && codeVal) {
+        items.push({
+          id: Date.now().toString(),
+          code: codeVal,
+          name: nameVal,
+          category: 'Others',
+          qty: qtyVal,
+          condition: condVal,
+          notes: 'Auto-saved from Handover Form'
+        });
+        saveData();
+      }
+
+      const newTrx = {
+        id: Date.now().toString(),
+        trxNumber,
+        orgName: document.getElementById('ho-org').value.trim(),
+        date: document.getElementById('ho-date').value,
+        timeIn: document.getElementById('ho-time-in').value,
+        returnDate: document.getElementById('ho-return-date').value,
+        timeOut: document.getElementById('ho-time-out').value,
+        senderName: document.getElementById('ho-sender-name').value.trim(),
+        senderRole: document.getElementById('ho-sender-role').value.trim(),
+        receiverName: document.getElementById('ho-receiver-name').value.trim(),
+        receiverId: document.getElementById('ho-receiver-id').value.trim(),
+        itemCode: codeVal,
+        itemName: nameVal,
+        qty: qtyVal,
+        condition: condVal,
+        purpose: document.getElementById('ho-purpose').value.trim(),
+        photo: currentPhotoBase64,
+        sigSender,
+        sigReceiver,
+        status: 'On Loan',
+        actualReturnDate: null,
+        actualReturnTime: null
+      };
+
+      transactions.unshift(newTrx);
+      saveData();
+
+      e.target.reset();
+      currentPhotoBase64 = '';
+      document.getElementById('ho-photo-preview').classList.add('hidden');
+      clearCanvas('sig-sender');
+      clearCanvas('sig-receiver');
+
+      renderAll();
+      openPdfModal(newTrx.id);
+    }
+
+    function processReturn(trxId) {
+      const trx = transactions.find(t => t.id === trxId);
+      if (!trx) return;
+      const nowTime = new Date().toTimeString().slice(0, 5);
+      if (confirm(`Confirm return of "${trx.itemName}" by ${trx.receiverName}?`)) {
+        trx.status = 'Returned';
+        trx.actualReturnDate = new Date().toISOString().split('T')[0];
+        trx.actualReturnTime = nowTime;
+        saveData();
+        renderAll();
+      }
+    }
+
+    function openPdfModal(trxId) {
+      const trx = transactions.find(t => t.id === trxId);
+      if (!trx) return;
+      activePdfTrx = trx;
+
+      document.getElementById('doc-org-name').innerText = trx.orgName;
+      document.getElementById('doc-trx-num').innerText = trx.trxNumber;
+      document.getElementById('doc-date-text').innerText = `Handover Time: ${trx.date} at ${trx.timeIn || '00:00'}`;
+      document.getElementById('doc-sender-name').innerText = trx.senderName;
+      document.getElementById('doc-sender-role').innerText = trx.senderRole;
+      document.getElementById('doc-receiver-name').innerText = trx.receiverName;
+      document.getElementById('doc-receiver-id').innerText = trx.receiverId;
+      document.getElementById('doc-item-code').innerText = trx.itemCode;
+      document.getElementById('doc-item-name').innerText = trx.itemName;
+      document.getElementById('doc-item-qty').innerText = trx.qty + ' Unit(s)';
+      document.getElementById('doc-item-cond').innerText = trx.condition;
+      document.getElementById('doc-return-date').innerText = `${trx.returnDate} (${trx.timeOut || '-'})`;
+      document.getElementById('doc-purpose').innerText = trx.purpose;
+      
+      let statusStr = trx.status.toUpperCase();
+      if (trx.actualReturnDate) {
+        statusStr += ` (Returned: ${trx.actualReturnDate} at ${trx.actualReturnTime || ''})`;
+      }
+      document.getElementById('doc-status').innerText = statusStr;
+
+      document.getElementById('doc-sig-sender').src = trx.sigSender;
+      document.getElementById('doc-sign-sender-label').innerText = trx.senderName;
+      document.getElementById('doc-sig-receiver').src = trx.sigReceiver;
+      document.getElementById('doc-sign-receiver-label').innerText = trx.receiverName;
+
+      const photoBox = document.getElementById('doc-photo-container');
+      if (trx.photo) {
+        document.getElementById('doc-photo-img').src = trx.photo;
+        photoBox.classList.remove('hidden');
+      } else {
+        photoBox.classList.add('hidden');
+      }
+
+      const qrContainer = document.getElementById('doc-qrcode');
+      qrContainer.innerHTML = '';
+      new QRCode(qrContainer, {
+        text: `BUKTIRAPI-VERIFY|${trx.trxNumber}|${trx.itemCode}|${trx.receiverName}|${trx.date} ${trx.timeIn}`,
+        width: 72,
+        height: 72
+      });
+
+      document.getElementById('pdf-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closePdfModal() {
+      document.getElementById('pdf-modal').classList.add('hidden');
+    }
+
+    function downloadPDF() {
+      if (!activePdfTrx) return;
+      const trx = activePdfTrx;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      doc.setFillColor(15, 23, 42);
+      doc.rect(14, 14, 182, 22, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text(trx.orgName.toUpperCase(), 20, 23);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(203, 213, 225);
+      doc.text('Official Asset & Inventory Handover Record', 20, 29);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(96, 165, 250);
+      doc.text('BUKTIRAPI', 190, 22, { align: 'right' });
+      doc.setFontSize(8.5);
+      doc.setTextColor(255, 255, 255);
+      doc.text(trx.trxNumber, 190, 29, { align: 'right' });
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.text('CERTIFICATE OF ASSET HANDOVER', 105, 47, { align: 'center' });
+      doc.setLineWidth(0.5);
+      doc.line(60, 48.5, 150, 48.5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text(`Handover Time: ${trx.date} at ${trx.timeIn || '00:00'}`, 105, 54, { align: 'center' });
+
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(10);
+      doc.text('This document certifies that the following asset(s) have been transferred:', 14, 65);
+
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(14, 70, 88, 28, 2, 2, 'FD');
+      doc.roundedRect(108, 70, 88, 28, 2, 2, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text('FIRST PARTY (HANDING OVER)', 18, 76);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.text(`Name : ${trx.senderName}`, 18, 83);
+      doc.text(`Title : ${trx.senderRole}`, 18, 90);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.text('SECOND PARTY (RECEIVER)', 112, 76);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.text(`Name : ${trx.receiverName}`, 112, 83);
+      doc.text(`ID/Dept : ${trx.receiverId}`, 112, 90);
+
+      doc.autoTable({
+        startY: 105,
+        margin: { left: 14, right: 14 },
+        headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+        bodyStyles: { textColor: [30, 41, 59], fontSize: 9 },
+        head: [['Item Code', 'Item Name', 'Quantity', 'Condition', 'Expected Return']],
+        body: [[
+          trx.itemCode,
+          trx.itemName,
+          `${trx.qty} Unit(s)`,
+          trx.condition,
+          `${trx.returnDate} (${trx.timeOut || '-'})`
+        ]],
+        theme: 'grid'
+      });
+
+      let currentY = doc.lastAutoTable.finalY + 8;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.text('Purpose of Loan:', 14, currentY);
+      doc.setFont('helvetica', 'normal');
+      doc.text(trx.purpose, 52, currentY);
+
+      currentY += 6;
+      doc.setFont('helvetica', 'bold');
+      doc.text('Transaction Status:', 14, currentY);
+      doc.setFont('helvetica', 'normal');
+      let statusStrPdf = trx.status.toUpperCase();
+      if (trx.actualReturnDate) {
+        statusStrPdf += ` (Returned: ${trx.actualReturnDate} at ${trx.actualReturnTime || ''})`;
+      }
+      doc.text(statusStrPdf, 52, currentY);
+
+      currentY += 8;
+
+      if (trx.photo && trx.photo.startsWith('data:image')) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.text('Physical Condition Documentation:', 14, currentY);
+        currentY += 3;
+        try {
+          doc.addImage(trx.photo, 'JPEG', 14, currentY, 52, 38);
+          currentY += 44;
+        } catch (err) {
+          console.warn('Failed to add photo to PDF:', err);
+        }
+      } else {
+        currentY += 6;
+      }
+
+      doc.setDrawColor(203, 213, 225);
+      doc.line(14, currentY, 196, currentY);
+      currentY += 8;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('First Party (Sender)', 42, currentY, { align: 'center' });
+      if (trx.sigSender && trx.sigSender.startsWith('data:image')) {
+        doc.addImage(trx.sigSender, 'PNG', 20, currentY + 2, 44, 20);
+      }
+      doc.line(18, currentY + 24, 66, currentY + 24);
+      doc.text(trx.senderName, 42, currentY + 29, { align: 'center' });
+
+      const qrCanvas = document.querySelector('#doc-qrcode canvas');
+      if (qrCanvas) {
+        const qrDataUrl = qrCanvas.toDataURL('image/png');
+        doc.addImage(qrDataUrl, 'PNG', 94, currentY + 1, 22, 22);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text('Scan to Verify', 105, currentY + 27, { align: 'center' });
+      }
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('Second Party (Receiver)', 168, currentY, { align: 'center' });
+      if (trx.sigReceiver && trx.sigReceiver.startsWith('data:image')) {
+        doc.addImage(trx.sigReceiver, 'PNG', 146, currentY + 2, 44, 20);
+      }
+      doc.line(144, currentY + 24, 192, currentY + 24);
+      doc.text(trx.receiverName, 168, currentY + 29, { align: 'center' });
+
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text('Generated automatically via BUKTIRAPI — Every Handover, Properly Documented.', 105, 285, { align: 'center' });
+
+      doc.save(`${trx.trxNumber}_HANDOVER_RECEIPT.pdf`);
+    }
+
+    function renderAll() {
+      document.getElementById('stat-total-items').innerText = items.length;
+      document.getElementById('stat-total-trx').innerText = transactions.length;
+      document.getElementById('stat-borrowed').innerText = transactions.filter(t => t.status === 'On Loan').length;
+      document.getElementById('stat-returned').innerText = transactions.filter(t => t.status === 'Returned').length;
+
+      document.getElementById('items-table-body').innerHTML = items.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-mono text-xs font-semibold text-brand-blue">${item.code}</td>
+          <td class="py-3 px-3 font-semibold text-slate-900">${item.name}</td>
+          <td class="py-3 px-3 text-slate-500">${item.category}</td>
+          <td class="py-3 px-3 font-semibold">${item.qty}</td>
+          <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700">${item.condition}</span></td>
+          <td class="py-3 px-3 text-right">
+            <button onclick="deleteItem('${item.id}')" class="text-red-500 hover:text-red-700 text-xs font-semibold">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+
+      const recentHtml = transactions.slice(0, 5).map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-mono text-xs font-bold text-slate-900">${t.trxNumber}</td>
+          <td class="py-3 px-3 text-slate-700">${t.receiverName}</td>
+          <td class="py-3 px-3 text-slate-700">${t.itemName}</td>
+          <td class="py-3 px-3 text-slate-500 text-xs">${t.date} (${t.timeIn || '-'})</td>
+          <td class="py-3 px-3">
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${t.status === 'On Loan' ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}">
+              ${t.status}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-right">
+            <button onclick="openPdfModal('${t.id}')" class="text-brand-blue hover:underline text-xs font-semibold">View PDF</button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">No handover transactions yet.</td></tr>`;
+      document.getElementById('dashboard-recent-table').innerHTML = recentHtml;
+
+      const activeLoans = transactions.filter(t => t.status === 'On Loan');
+      document.getElementById('active-loans-list').innerHTML = activeLoans.map(t => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col justify-between space-y-3">
+          <div>
+            <div class="flex justify-between items-center">
+              <span class="font-mono text-xs font-bold text-brand-blue">${t.trxNumber}</span>
+              <span class="text-xs text-amber-600 font-semibold">Due: ${t.returnDate} at ${t.timeOut || '-'}</span>
+            </div>
+            <h4 class="font-bold text-slate-900 mt-1">${t.itemName} (${t.qty} Unit)</h4>
+            <p class="text-xs text-slate-600 mt-0.5">Receiver: <strong>${t.receiverName}</strong> (${t.receiverId})</p>
+            <p class="text-[11px] text-slate-400 mt-1">Start: ${t.date} at ${t.timeIn || '-'}</p>
+          </div>
+          <div class="flex space-x-2 pt-2 border-t border-slate-200">
+            <button onclick="processReturn('${t.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 rounded-lg transition-all">
+              ✓ Process Return
+            </button>
+            <button onclick="openPdfModal('${t.id}')" class="px-3 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-100">
+              PDF
+            </button>
+          </div>
+        </div>
+      `).join('') || `<p class="text-xs text-slate-400 col-span-2">No items currently on loan.</p>`;
+
+      const keyword = (document.getElementById('search-history')?.value || '').toLowerCase();
+      const filtered = transactions.filter(t =>
+        t.trxNumber.toLowerCase().includes(keyword) ||
+        t.receiverName.toLowerCase().includes(keyword) ||
+        t.itemName.toLowerCase().includes(keyword)
+      );
+
+      document.getElementById('history-table-body').innerHTML = filtered.map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-mono text-xs font-bold text-slate-900">${t.trxNumber}</td>
+          <td class="py-3 px-3 text-slate-700">${t.receiverName}</td>
+          <td class="py-3 px-3 text-slate-700">${t.itemName} (${t.qty})</td>
+          <td class="py-3 px-3 text-slate-500 text-xs">${t.date} (${t.timeIn || '-'})</td>
+          <td class="py-3 px-3">
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${t.status === 'On Loan' ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}">
+              ${t.status}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-right">
+            <button onclick="openPdfModal('${t.id}')" class="bg-navy-900 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-brand-blue transition-colors">
+              PDF Receipt
+            </button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">No matching records found.</td></tr>`;
+    }
+
+    function resetDemoData() {
+      if (confirm('Reset all data to default settings?')) {
+        localStorage.removeItem('buktirapi_items_en');
+        localStorage.removeItem('buktirapi_trx_en');
+        location.reload();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      setupSignatureCanvas('sig-sender');
+      setupSignatureCanvas('sig-receiver');
+      renderAll();
+    });
+  </script>
+</body>
+</html>
